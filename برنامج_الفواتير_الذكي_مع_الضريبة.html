@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الفواتير الاحترافي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold">نظام الفواتير الاحترافي</h1>
+                    <p class="mt-2 opacity-90">إدارة الفواتير وحساب الضرائب وإنشاء تقارير إحصائية</p>
+                </div>
+                <div class="mt-4 md:mt-0 flex space-x-4 space-x-reverse">
+                    <button id="print-dashboard" class="bg-white text-blue-600 px-4 py-2 rounded-lg font-medium hover:bg-gray-100 transition flex items-center">
+                        <i class="fas fa-print ml-2"></i> طباعة التقرير
+                    </button>
+                    <button id="clear-all" class="bg-red-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-600 transition flex items-center">
+                        <i class="fas fa-trash ml-2"></i> مسح الكل
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="bg-white rounded-xl shadow mb-8">
+            <div class="flex border-b">
+                <button id="invoice-tab" class="tab-btn py-4 px-6 text-lg tab-active">إنشاء فاتورة</button>
+                <button id="dashboard-tab" class="tab-btn py-4 px-6 text-lg">لوحة التحكم</button>
+                <button id="invoices-tab" class="tab-btn py-4 px-6 text-lg">الفواتير السابقة</button>
+            </div>
+        </div>
+
+        <!-- Invoice Creation Section -->
+        <section id="invoice-section" class="tab-content fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Invoice Form -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 pb-2 border-b">إنشاء فاتورة جديدة</h2>
+                    
+                    <form id="invoice-form">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <div>
+                                <label class="block text-gray-700 mb-2">رقم الفاتورة</label>
+                                <input type="text" id="invoice-number" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="أدخل رقم الفاتورة">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 mb-2">التاريخ</label>
+                                <input type="date" id="invoice-date" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                        </div>
+                        
+                        <!-- Items Table -->
+                        <div class="mb-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-semibold text-gray-700">الأصناف</h3>
+                                <button type="button" id="add-item" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center">
+                                    <i class="fas fa-plus ml-2"></i> إضافة صنف
+                                </button>
+                            </div>
+                            
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse">
+                                    <thead>
+                                        <tr class="bg-gray-100">
+                                            <th class="border p-3 text-right">البيان</th>
+                                            <th class="border p-3 text-right">المبلغ قبل الضريبة</th>
+                                            <th class="border p-3 text-right">الضريبة (14%)</th>
+                                            <th class="border p-3 text-right">المبلغ بعد الضريبة</th>
+                                            <th class="border p-3 text-center">الإجراءات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="items-container">
+                                        <tr class="item-row">
+                                            <td class="border p-3">
+                                                <input type="text" class="item-description w-full p-2 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500" placeholder="وصف الصنف">
+                                            </td>
+                                            <td class="border p-3">
+                                                <input type="number" class="item-amount w-full p-2 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500" placeholder="0.00" min="0" step="0.01">
+                                            </td>
+                                            <td class="border p-3">
+                                                <span class="tax-amount">0.00</span>
+                                            </td>
+                                            <td class="border p-3">
+                                                <span class="total-amount">0.00</span>
+                                            </td>
+                                            <td class="border p-3 text-center">
+                                                <button type="button" class="remove-item text-red-500 hover:text-red-700 action-btn">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- Totals -->
+                        <div class="bg-gray-50 rounded-lg p-6 mb-6">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="text-center p-4 bg-white rounded-lg shadow">
+                                    <p class="text-gray-600">المجموع قبل الضريبة</p>
+                                    <p id="subtotal" class="text-2xl font-bold text-blue-600">0.00</p>
+                                </div>
+                                <div class="text-center p-4 bg-white rounded-lg shadow">
+                                    <p class="text-gray-600">إجمالي الضريبة (14%)</p>
+                                    <p id="total-tax" class="text-2xl font-bold text-green-600">0.00</p>
+                                </div>
+                                <div class="text-center p-4 bg-white rounded-lg shadow">
+                                    <p class="text-gray-600">المجموع النهائي</p>
+                                    <p id="grand-total" class="text-2xl font-bold text-indigo-600">0.00</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-4 space-x-reverse">
+                            <button type="button" id="save-invoice" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium flex items-center">
+                                <i class="fas fa-save ml-2"></i> تسجيل الفاتورة
+                            </button>
+                            <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium flex items-center">
+                                <i class="fas fa-print ml-2"></i> حفظ وطباعة
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Preview Panel -->
+                <div class="bg-white rounded-xl shadow-lg p-6 h-fit sticky top-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 pb-2 border-b">معاينة الفاتورة</h2>
+                    <div id="invoice-preview" class="bg-gray-50 rounded-lg p-6">
+                        <div class="text-center mb-6">
+                            <h3 class="text-xl font-bold">فاتورة ضريبية</h3>
+                            <p class="text-gray-600">شركة الخدمات التجارية</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-6 text-sm">
+                            <div>
+                                <p><span class="font-medium">رقم الفاتورة:</span> <span id="preview-invoice-number">-</span></p>
+                                <p><span class="font-medium">التاريخ:</span> <span id="preview-date">-</span></p>
+                            </div>
+                            <div class="text-left">
+                                <p><span class="font-medium">المصدر:</span> النظام</p>
+                                <p><span class="font-medium">الحالة:</span> <span class="text-green-600">مدفوعة</span></p>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <table class="w-full border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-gray-200">
+                                        <th class="border p-2 text-right">#</th>
+                                        <th class="border p-2 text-right">البيان</th>
+                                        <th class="border p-2 text-right">المبلغ قبل الضريبة</th>
+                                        <th class="border p-2 text-right">الضريبة (14%)</th>
+                                        <th class="border p-2 text-right">المبلغ بعد الضريبة</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="preview-items">
+                                    <tr>
+                                        <td colspan="5" class="border p-4 text-center text-gray-500">لا توجد أصناف</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="border-t pt-4">
+                            <div class="grid grid-cols-2 gap-4 text-sm">
+                                <div></div>
+                                <div>
+                                    <div class="flex justify-between py-2">
+                                        <span>المجموع قبل الضريبة:</span>
+                                        <span id="preview-subtotal">0.00</span>
+                                    </div>
+                                    <div class="flex justify-between py-2">
+                                        <span>إجمالي الضريبة (14%):</span>
+                                        <span id="preview-tax">0.00</span>
+                                    </div>
+                                    <div class="flex justify-between py-2 font-bold border-t">
+                                        <span>المجموع النهائي:</span>
+                                        <span id="preview-total">0.00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard-section" class="tab-content hidden fade-in">
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 pb-2 border-b">لوحة التحكم الإحصائية</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="dashboard-card bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl shadow-lg p-6">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="opacity-80">عدد الفواتير</p>
+                                <p id="total-invoices" class="text-3xl font-bold mt-2">0</p>
+                            </div>
+                            <i class="fas fa-file-invoice text-3xl opacity-80"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-card bg-gradient-to-br from-green-500 to-green-600 text-white rounded-xl shadow-lg p-6">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="opacity-80">المجموع قبل الضريبة</p>
+                                <p id="dashboard-subtotal" class="text-3xl font-bold mt-2">0.00</p>
+                            </div>
+                            <i class="fas fa-money-bill-wave text-3xl opacity-80"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-card bg-gradient-to-br from-amber-500 to-amber-600 text-white rounded-xl shadow-lg p-6">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="opacity-80">إجمالي الضريبة</p>
+                                <p id="dashboard-tax" class="text-3xl font-bold mt-2">0.00</p>
+                            </div>
+                            <i class="fas fa-percentage text-3xl opacity-80"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-card bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-xl shadow-lg p-6">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="opacity-80">المجموع النهائي</p>
+                                <p id="dashboard-total" class="text-3xl font-bold mt-2">0.00</p>
+                            </div>
+                            <i class="fas fa-coins text-3xl opacity-80"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-gray-50 rounded-xl p-6">
+                        <h3 class="text-xl font-bold mb-4">آخر 5 فواتير</h3>
+                        <div id="recent-invoices" class="space-y-4">
+                            <p class="text-center text-gray-500 py-8">لا توجد فواتير سابقة</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-6">
+                        <h3 class="text-xl font-bold mb-4">توزيع الفواتير حسب المبلغ</h3>
+                        <div id="chart-placeholder" class="h-64 flex items-center justify-center bg-white rounded-lg">
+                            <p class="text-gray-500">سيظهر الرسم البياني هنا عند توفر البيانات</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Previous Invoices Section -->
+        <section id="invoices-section" class="tab-content hidden fade-in">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">الفواتير السابقة</h2>
+                    <div class="flex space-x-4 space-x-reverse">
+                        <button id="export-csv" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium flex items-center">
+                            <i class="fas fa-file-export ml-2"></i> تصدير CSV
+                        </button>
+                        <button id="refresh-invoices" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium flex items-center">
+                            <i class="fas fa-sync-alt ml-2"></i> تحديث
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="border p-3 text-right">رقم الفاتورة</th>
+                                <th class="border p-3 text-right">التاريخ</th>
+                                <th class="border p-3 text-right">قبل الضريبة</th>
+                                <th class="border p-3 text-right">الضريبة (14%)</th>
+                                <th class="border p-3 text-right">بعد الضريبة</th>
+                                <th class="border p-3 text-center">الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoices-list">
+                            <tr>
+                                <td colspan="6" class="border p-8 text-center text-gray-500">لا توجد فواتير محفوظة</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Print Invoice Modal -->
+    <div id="print-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-auto">
+            <div class="p-6 border-b">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold">طباعة الفاتورة</h3>
+                    <button id="close-print" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6" id="print-content">
+                <div id="print-invoice" class="print-area bg-white p-8">
+                    <div class="text-center mb-8">
+                        <h1 class="text-3xl font-bold mb-2">فاتورة ضريبية</h1>
+                        <p class="text-gray-600">شركة الخدمات التجارية</p>
+                        <p class="text-gray-600">السجل التجاري: 123456 | الرقم الضريبي: 789012</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-8 mb-8">
+                        <div>
+                            <h4 class="font-bold text-lg mb-3">معلومات الفاتورة</h4>
+                            <table class="w-full">
+                                <tr>
+                                    <td class="font-medium py-1">رقم الفاتورة:</td>
+                                    <td id="print-invoice-number" class="py-1">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-medium py-1">التاريخ:</td>
+                                    <td id="print-invoice-date" class="py-1">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-medium py-1">العميل:</td>
+                                    <td class="py-1">-</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-lg mb-3">معلومات الدفع</h4>
+                            <table class="w-full">
+                                <tr>
+                                    <td class="font-medium py-1">طريقة الدفع:</td>
+                                    <td class="py-1">نقدي</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-medium py-1">الحالة:</td>
+                                    <td class="py-1 text-green-600">مدفوعة</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-8">
+                        <table class="w-full border-collapse">
+                            <thead>
+                                <tr class="bg-gray-100">
+                                    <th class="border p-3 text-center">#</th>
+                                    <th class="border p-3 text-right">البيان</th>
+                                    <th class="border p-3 text-right">المبلغ قبل الضريبة</th>
+                                    <th class="border p-3 text-right">الضريبة (14%)</th>
+                                    <th class="border p-3 text-right">المبلغ بعد الضريبة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="print-items">
+                                <!-- Items will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="border-t pt-4">
+                        <div class="grid grid-cols-2 gap-8">
+                            <div>
+                                <p class="mb-2"><span class="font-medium">ملاحظات:</span></p>
+                                <p class="text-gray-600 text-sm">شكراً لتعاملكم معنا. نتمنى لكم يوماً سعيداً.</p>
+                            </div>
+                            <div>
+                                <table class="w-full">
+                                    <tr>
+                                        <td class="py-1 text-right">المجموع قبل الضريبة:</td>
+                                        <td id="print-subtotal" class="py-1 text-right font-medium w-32">0.00</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-1 text-right">إجمالي الضريبة (14%):</td>
+                                        <td id="print-tax" class="py-1 text-right font-medium">0.00</td>
+                                    </tr>
+                                    <tr class="border-t border-gray-300">
+                                        <td class="py-2 text-right font-bold">المجموع النهائي:</td>
+                                        <td id="print-total" class="py-2 text-right font-bold text-lg">0.00</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-12 pt-8 border-t text-center text-gray-600 text-sm">
+                        <p>هذه وثيقة رسمية - يجب الاحتفاظ بها</p>
+                        <p>شركة الخدمات التجارية © 2025 | جميع الحقوق محفوظة</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 border-t bg-gray-50 flex justify-end space-x-4 space-x-reverse">
+                <button id="download-pdf" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-medium flex items-center">
+                    <i class="fas fa-download ml-2"></i> تحميل PDF
+                </button>
+                <button id="print-button" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium flex items-center">
+                    <i class="fas fa-print ml-2"></i> طباعة الآن
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Invoice Modal -->
+    <div id="view-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-auto">
+            <div class="p-6 border-b">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold">عرض الفاتورة</h3>
+                    <button id="close-view" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div class="bg-gray-50 rounded-lg p-6">
+                    <div class="text-center mb-6">
+                        <h3 class="text-xl font-bold">فاتورة ضريبية</h3>
+                        <p class="text-gray-600">شركة الخدمات التجارية</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-6 text-sm">
+                        <div>
+                            <p><span class="font-medium">رقم الفاتورة:</span> <span id="view-invoice-number">-</span></p>
+                            <p><span class="font-medium">التاريخ:</span> <span id="view-date">-</span></p>
+                        </div>
+                        <div class="text-left">
+                            <p><span class="font-medium">المصدر:</span> النظام</p>
+                            <p><span class="font-medium">الحالة:</span> <span class="text-green-600">مدفوعة</span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <table class="w-full border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-gray-200">
+                                    <th class="border p-2 text-right">#</th>
+                                    <th class="border p-2 text-right">البيان</th>
+                                    <th class="border p-2 text-right">المبلغ قبل الضريبة</th>
+                                    <th class="border p-2 text-right">الضريبة (14%)</th>
+                                    <th class="border p-2 text-right">المبلغ بعد الضريبة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="view-items">
+                                <!-- Items will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="border-t pt-4">
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div></div>
+                            <div>
+                                <div class="flex justify-between py-2">
+                                    <span>المجموع قبل الضريبة:</span>
+                                    <span id="view-subtotal">0.00</span>
+                                </div>
+                                <div class="flex justify-between py-2">
+                                    <span>إجمالي الضريبة (14%):</span>
+                                    <span id="view-tax">0.00</span>
+                                </div>
+                                <div class="flex justify-between py-2 font-bold border-t">
+                                    <span>المجموع النهائي:</span>
+                                    <span id="view-total">0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 border-t bg-gray-50 flex justify-end">
+                <button id="print-from-view" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium flex items-center">
+                    <i class="fas fa-print ml-2"></i> طباعة الفاتورة
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="java script.js"></script>
+</body>
+</html>
